@@ -8,9 +8,9 @@ import type {
   OpportunityDetail,
   UploadResponse,
   AnalyzeResponse,
-} from './types';
+} from "./types";
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:8000';
+const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
 
 async function request<T>(
   path: string,
@@ -19,8 +19,9 @@ async function request<T>(
   const url = `${BASE_URL}/api/v1${path}`;
 
   const headers: Record<string, string> = {};
-  if (options.body && typeof options.body === 'string') {
-    headers['Content-Type'] = 'application/json';
+
+  if (options.body && typeof options.body === "string") {
+    headers["Content-Type"] = "application/json";
   }
 
   const res = await fetch(url, {
@@ -28,37 +29,52 @@ async function request<T>(
     headers: { ...headers, ...(options.headers as Record<string, string>) },
   });
 
-  const json = await res.json();
-  if (!res.ok) {
-    throw new Error(json.message ?? `Request failed: ${res.status}`);
+  let json: any = null;
+
+  try {
+    json = await res.json();
+  } catch {
+    json = null;
   }
+
+  if (!res.ok) {
+    if (json?.detail && Array.isArray(json.detail)) {
+      const msg = json.detail
+        .map((err: any) => `${err.loc?.join(" → ")}: ${err.msg}`)
+        .join(", ");
+      throw new Error(msg);
+    }
+
+    throw new Error(
+      json?.message ||
+        json?.detail ||
+        `Request failed with status ${res.status}`
+    );
+  }
+
   return json as APIResponse<T>;
 }
 
-// ── Organizations ─────────────────────────────────────────────────────────────
-
 export const organizationsApi = {
   create: (payload: OrganizationCreate) =>
-    request<Organization>('/organizations', {
-      method: 'POST',
+    request<Organization>("/organizations", {
+      method: "POST",
       body: JSON.stringify(payload),
     }),
 
-  list: () => request<Organization[]>('/organizations'),
+  list: () => request<Organization[]>("/organizations"),
 
   get: (id: string) => request<Organization>(`/organizations/${id}`),
 
   update: (id: string, payload: OrganizationCreate) =>
     request<Organization>(`/organizations/${id}`, {
-      method: 'PUT',
+      method: "PUT",
       body: JSON.stringify(payload),
     }),
 
   delete: (id: string) =>
-    request<null>(`/organizations/${id}`, { method: 'DELETE' }),
+    request<null>(`/organizations/${id}`, { method: "DELETE" }),
 };
-
-// ── Opportunities ─────────────────────────────────────────────────────────────
 
 export const opportunitiesApi = {
   upload: async (
@@ -66,18 +82,24 @@ export const opportunitiesApi = {
     file: File
   ): Promise<APIResponse<UploadResponse>> => {
     const form = new FormData();
-    form.append('organization_id', organizationId);
-    form.append('file', file);
+    form.append("organization_id", organizationId);
+    form.append("file", file);
+
     const url = `${BASE_URL}/api/v1/opportunities/upload`;
-    const res = await fetch(url, { method: 'POST', body: form });
+    const res = await fetch(url, { method: "POST", body: form });
+
     const json = await res.json();
-    if (!res.ok) throw new Error(json.message ?? `Upload failed: ${res.status}`);
+
+    if (!res.ok) {
+      throw new Error(json?.message ?? `Upload failed: ${res.status}`);
+    }
+
     return json;
   },
 
   analyze: (opportunityId: string, organizationId: string) =>
-    request<AnalyzeResponse>('/opportunities/analyze', {
-      method: 'POST',
+    request<AnalyzeResponse>("/opportunities/analyze", {
+      method: "POST",
       body: JSON.stringify({
         opportunity_id: opportunityId,
         organization_id: organizationId,
@@ -85,12 +107,12 @@ export const opportunitiesApi = {
     }),
 
   list: (organizationId?: string) => {
-    const qs = organizationId ? `?organization_id=${organizationId}` : '';
+    const qs = organizationId ? `?organization_id=${organizationId}` : "";
     return request<Opportunity[]>(`/opportunities${qs}`);
   },
 
   get: (id: string) => request<OpportunityDetail>(`/opportunities/${id}`),
 
   delete: (id: string) =>
-    request<null>(`/opportunities/${id}`, { method: 'DELETE' }),
+    request<null>(`/opportunities/${id}`, { method: "DELETE" }),
 };

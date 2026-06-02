@@ -472,20 +472,21 @@ Return ONLY the JSON object."""
 def _build_graph():
     graph = StateGraph(WorkflowState)
 
-    graph.add_node("document_extraction", document_extraction_agent)
-    graph.add_node("org_intelligence",    org_intelligence_agent)
-    graph.add_node("compatibility_scoring", compatibility_scoring_agent)
-    graph.add_node("risk_analysis",       risk_analysis_agent)
-    graph.add_node("decision",            decision_agent)
-    graph.add_node("escalation",          escalation_agent)
+    graph.add_node("document_extraction_agent", document_extraction_agent)
+    graph.add_node("org_intelligence_agent", org_intelligence_agent)
+    graph.add_node("compatibility_scoring_agent", compatibility_scoring_agent)
+    graph.add_node("risk_analysis_agent", risk_analysis_agent)
+    graph.add_node("decision_agent", decision_agent)
+    graph.add_node("escalation_agent", escalation_agent)
 
-    graph.set_entry_point("document_extraction")
-    graph.add_edge("document_extraction",  "org_intelligence")
-    graph.add_edge("org_intelligence",     "compatibility_scoring")
-    graph.add_edge("compatibility_scoring","risk_analysis")
-    graph.add_edge("risk_analysis",        "decision")
-    graph.add_edge("decision",             "escalation")
-    graph.add_edge("escalation",           END)
+    graph.set_entry_point("document_extraction_agent")
+
+    graph.add_edge("document_extraction_agent", "org_intelligence_agent")
+    graph.add_edge("org_intelligence_agent", "compatibility_scoring_agent")
+    graph.add_edge("compatibility_scoring_agent", "risk_analysis_agent")
+    graph.add_edge("risk_analysis_agent", "decision_agent")
+    graph.add_edge("decision_agent", "escalation_agent")
+    graph.add_edge("escalation_agent", END)
 
     return graph.compile()
 
